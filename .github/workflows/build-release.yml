@@ -1,0 +1,44 @@
+name: Build Single-Package Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish compressed single-file LivingAquarium.exe
+        working-directory: windows
+        run: |
+          dotnet publish LivingAquarium.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o dist
+      - name: Compile LivingAquarium-Setup.exe (Inno Setup)
+        working-directory: windows
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - name: Upload Windows Setup Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LivingAquarium-Windows-Installer
+          path: windows/installer/LivingAquarium-Setup.exe
+
+  # build-macos-dmg:
+  #   runs-on: macos-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Build drag-to-Applications macOS DMG
+  #       working-directory: macos
+  #       run: |
+  #         chmod +x build_macos.sh
+  #         ./build_macos.sh
+  #     - name: Upload macOS DMG Installer
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: LivingAquarium-macOS-DMG
+  #         path: macos/build/LivingAquarium-macOS.dmg
